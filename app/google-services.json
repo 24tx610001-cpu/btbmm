@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "439892229005",
+    "project_id": "btbmm-6d2d3",
+    "storage_bucket": "btbmm-6d2d3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:439892229005:android:a8a9ab73c17a69cde61bc4",
+        "android_client_info": {
+          "package_name": "com.example.btbmm"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAC4p3HI70nAYXirZEYEDD7E5-bTWLUTHE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
