@@ -4,6 +4,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -14,9 +15,13 @@ import android.widget.Toast;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.CollectionReference;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.google.firebase.firestore.QuerySnapshot;
+import com.google.firebase.firestore.Transaction;
 import com.google.firebase.firestore.WriteBatch;
 import java.text.NumberFormat;
 import java.util.ArrayList;
@@ -42,6 +47,7 @@ public class CheckoutActivity extends AppCompatActivity {
     private long discountAmount = 0;
     private long finalTotal = 0;
     private String appliedVoucherCode = null;
+    private String currentUserId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -59,7 +65,11 @@ public class CheckoutActivity extends AppCompatActivity {
         db = FirebaseFirestore.getInstance();
         mAuth = FirebaseAuth.getInstance();
 
-        // Ánh xạ views
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+        if(currentUser != null) {
+            currentUserId = currentUser.getUid();
+        }
+
         spinnerAddresses = findViewById(R.id.spinnerAddresses);
         buttonConfirmOrder = findViewById(R.id.buttonConfirmOrder);
         textAddNewAddress = findViewById(R.id.text_add_new_address);
@@ -104,11 +114,8 @@ public class CheckoutActivity extends AppCompatActivity {
     }
 
     private void loadAddresses() {
-        FirebaseUser currentUser = mAuth.getCurrentUser();
-        if (currentUser == null) return;
-
-        String userId = currentUser.getUid();
-        db.collection("users").document(userId).collection("addresses")
+        if (currentUserId == null) return;
+        db.collection("users").document(currentUserId).collection("addresses")
                 .get()
                 .addOnCompleteListener(task -> {
                     if (task.isSuccessful()) {
@@ -126,11 +133,8 @@ public class CheckoutActivity extends AppCompatActivity {
     }
 
     private void calculateSubtotal() {
-        FirebaseUser currentUser = mAuth.getCurrentUser();
-        if (currentUser == null) return;
-
-        String userId = currentUser.getUid();
-        db.collection("users").document(userId).collection("cart").get()
+        if (currentUserId == null) return;
+        db.collection("users").document(currentUserId).collection("cart").get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
                     subtotal = 0;
                     for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
@@ -152,6 +156,9 @@ public class CheckoutActivity extends AppCompatActivity {
             if (documentSnapshot.exists()) {
                 Voucher voucher = documentSnapshot.toObject(Voucher.class);
                 if (voucher != null) {
+                    // Kiểm tra ngày hết hạn (nếu cần)
+                    // if (voucher.getExpiryDate() != null && voucher.getExpiryDate().before(new Date())) { ... }
+
                     discountAmount = (subtotal * voucher.getDiscountPercentage()) / 100;
                     appliedVoucherCode = voucher.getCode();
                     updatePriceUI();
@@ -182,11 +189,9 @@ public class CheckoutActivity extends AppCompatActivity {
     }
 
     private void placeOrder(String selectedAddress) {
-        FirebaseUser currentUser = mAuth.getCurrentUser();
-        if (currentUser == null) return;
-        String userId = currentUser.getUid();
+        if (currentUserId == null) return;
 
-        CollectionReference cartRef = db.collection("users").document(userId).collection("cart");
+        CollectionReference cartRef = db.collection("users").document(currentUserId).collection("cart");
         cartRef.get().addOnCompleteListener(task -> {
             if (task.isSuccessful() && !task.getResult().isEmpty()) {
                 List<CartItem> items = new ArrayList<>();
@@ -196,7 +201,7 @@ public class CheckoutActivity extends AppCompatActivity {
                 }
 
                 Map<String, Object> order = new HashMap<>();
-                order.put("userId", userId);
+                order.put("userId", currentUserId);
                 order.put("orderDate", new Date());
                 order.put("totalAmount", finalTotal);
                 order.put("subtotal", subtotal);
@@ -204,9 +209,11 @@ public class CheckoutActivity extends AppCompatActivity {
                 order.put("voucherCode", appliedVoucherCode);
                 order.put("shippingAddress", selectedAddress);
                 order.put("items", items);
+                order.put("status", "Chờ xác nhận"); // --- THÊM TRẠNG THÁI MẶC ĐỊNH ---
+                order.put("reviewed", false); // Thêm trạng thái đánh giá mặc định
 
                 db.collection("orders").add(order).addOnSuccessListener(documentReference -> {
-                    clearCart(cartRef, task.getResult());
+                    clearCartAndUpdateLoyalty(cartRef, task.getResult());
                 });
             } else {
                 Toast.makeText(this, "Giỏ hàng của bạn đang trống.", Toast.LENGTH_SHORT).show();
@@ -214,15 +221,47 @@ public class CheckoutActivity extends AppCompatActivity {
         });
     }
 
-    private void clearCart(CollectionReference cartRef, QuerySnapshot cartSnapshot) {
+    private void clearCartAndUpdateLoyalty(CollectionReference cartRef, QuerySnapshot cartSnapshot) {
         WriteBatch batch = db.batch();
         for (QueryDocumentSnapshot doc : cartSnapshot) {
             batch.delete(doc.getReference());
         }
         batch.commit().addOnSuccessListener(aVoid -> {
+            updateLoyaltyStatus(currentUserId, finalTotal);
             Intent intent = new Intent(CheckoutActivity.this, OrderSuccessActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);
+        });
+    }
+
+    private void updateLoyaltyStatus(String userId, long orderTotal) {
+        if (userId == null) return;
+
+        DocumentReference userRef = db.collection("users").document(userId);
+
+        db.runTransaction((Transaction.Function<Void>) transaction -> {
+            DocumentSnapshot snapshot = transaction.get(userRef);
+            long currentTotalSpent = 0;
+            if (snapshot.exists() && snapshot.contains("totalSpent")) { // Kiểm tra document tồn tại
+                currentTotalSpent = snapshot.getLong("totalSpent");
+            }
+            long newTotalSpent = currentTotalSpent + orderTotal;
+            String newTier;
+            if (newTotalSpent >= 5000000) newTier = "Vàng";
+            else if (newTotalSpent >= 2000000) newTier = "Bạc";
+            else newTier = "Đồng";
+
+            // Dùng merge để tạo document nếu chưa có
+            Map<String, Object> updates = new HashMap<>();
+            updates.put("totalSpent", newTotalSpent);
+            updates.put("loyaltyTier", newTier);
+            transaction.set(userRef, updates, com.google.firebase.firestore.SetOptions.merge());
+
+            return null;
+        }).addOnSuccessListener(aVoid -> {
+            Log.d("LoyaltyUpdate", "Cập nhật hạng thành viên thành công!");
+        }).addOnFailureListener(e -> {
+            Log.w("LoyaltyUpdate", "Cập nhật hạng thành viên thất bại", e);
         });
     }
 }

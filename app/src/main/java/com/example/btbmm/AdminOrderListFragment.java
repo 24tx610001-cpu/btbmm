@@ -19,7 +19,7 @@ import java.util.List;
 
 public class AdminOrderListFragment extends Fragment {
 
-    private static final String TAG = "AdminOrderListFrag"; // Tag for logging
+    private static final String TAG = "AdminOrderListFrag";
     private static final String ARG_STATUS = "order_status";
     private String orderStatus;
 
@@ -28,7 +28,7 @@ public class AdminOrderListFragment extends Fragment {
     private List<Order> orderList;
     private FirebaseFirestore db;
 
-    // Factory method to create new instances of this fragment
+    // Factory method remains the same, it passes the status string
     public static AdminOrderListFragment newInstance(String status) {
         AdminOrderListFragment fragment = new AdminOrderListFragment();
         Bundle args = new Bundle();
@@ -43,22 +43,19 @@ public class AdminOrderListFragment extends Fragment {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // Get the status argument, can be null for the "New Orders" tab
         if (getArguments() != null) {
-            orderStatus = getArguments().getString(ARG_STATUS); // getString returns null if key doesn't exist
+            // Get the status, it will be "Chờ xác nhận" for the first tab now
+            orderStatus = getArguments().getString(ARG_STATUS);
             Log.d(TAG, "Fragment created for status: " + orderStatus);
         } else {
             Log.e(TAG, "Fragment created without arguments bundle!");
-            // Handle error case, maybe set a default status or show an error
         }
         db = FirebaseFirestore.getInstance();
         orderList = new ArrayList<>();
-        // Initialize adapter here to ensure it's not null later
-        // Make sure getContext() is not null before creating adapter
         if (getContext() != null) {
             orderAdapter = new AdminOrderAdapter(getContext(), orderList);
         } else {
-            Log.e(TAG, "Context is null during onCreate, cannot initialize adapter yet.");
+            Log.e(TAG, "Context is null during onCreate");
         }
     }
 
@@ -69,17 +66,15 @@ public class AdminOrderListFragment extends Fragment {
         recyclerView = view.findViewById(R.id.recyclerViewFragmentOrders);
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
 
-        // Ensure adapter is initialized before setting it
         if (orderAdapter == null && getContext() != null) {
             orderAdapter = new AdminOrderAdapter(getContext(), orderList);
-            Log.d(TAG,"Adapter initialized in onCreateView");
         }
 
         if (orderAdapter != null) {
             recyclerView.setAdapter(orderAdapter);
-            Log.d(TAG, "Adapter set to RecyclerView for status: " + orderStatus);
+            Log.d(TAG, "Adapter set for status: " + orderStatus);
         } else {
-            Log.e(TAG, "Adapter is null, cannot set adapter for RecyclerView!");
+            Log.e(TAG, "Adapter is null in onCreateView!");
         }
 
         Log.d(TAG, "onCreateView completed for status: " + orderStatus);
@@ -90,7 +85,6 @@ public class AdminOrderListFragment extends Fragment {
     public void onResume() {
         super.onResume();
         Log.d(TAG, "onResume called for status: " + orderStatus);
-        // Fetch data every time the fragment becomes visible
         fetchOrdersByStatus();
     }
 
@@ -100,20 +94,18 @@ public class AdminOrderListFragment extends Fragment {
 
         Query query = db.collection("orders").orderBy("orderDate", Query.Direction.DESCENDING);
 
-        if (orderStatus != null) {
-            // Filter by specific status for other tabs
+        // --- SỬA LẠI LOGIC LỌC ---
+        // Luôn lọc theo trạng thái được truyền vào (kể cả "Chờ xác nhận")
+        if (orderStatus != null && !orderStatus.isEmpty()) {
             Log.d(TAG, "Applying status filter: " + orderStatus);
             query = query.whereEqualTo("status", orderStatus);
         } else {
-            // "New Orders" tab: Filter orders where 'status' field does NOT exist or is null
-            // Firestore doesn't directly support checking if a field *doesn't* exist easily combined with orderBy.
-            // A common workaround is to ensure new orders ALWAYS have a default status like "Chờ xác nhận" or just null.
-            // If you ensure new orders have status=null, this works:
-            Log.d(TAG, "Applying filter for new orders (status IS NULL)");
-            query = query.whereEqualTo("status", null);
-            // If new orders might have status="", you might need a different approach or combine results client-side.
-            // For simplicity, we assume new orders have status=null.
+            // Trường hợp này không nên xảy ra nữa nếu PagerAdapter luôn truyền status
+            Log.w(TAG, "Order status argument is missing, fetching all orders (unexpected).");
+            // Có thể hiển thị tất cả đơn hàng hoặc không hiển thị gì cả
+            // query = db.collection("orders").orderBy("orderDate", Query.Direction.DESCENDING); // Lấy tất cả
         }
+        // --- KẾT THÚC SỬA LỌC ---
 
 
         query.get().addOnCompleteListener(task -> {
@@ -125,7 +117,6 @@ public class AdminOrderListFragment extends Fragment {
                     order.setOrderId(document.getId());
                     orderList.add(order);
                 }
-                // Check if adapter is not null before notifying
                 if (orderAdapter != null) {
                     orderAdapter.notifyDataSetChanged();
                 } else {

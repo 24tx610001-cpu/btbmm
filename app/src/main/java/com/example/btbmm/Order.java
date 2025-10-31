@@ -17,20 +17,24 @@ public class Order {
     private long subtotal;
     private long discountAmount;
     private String voucherCode;
-    private boolean reviewed = false;
+    private boolean reviewed = false; // Added for user review tracking
+    private String failureReason; // Added for admin order management
+
     public Order() {}
 
+    // Getters and Setters
     public String getOrderId() { return orderId; }
     public void setOrderId(String orderId) { this.orderId = orderId; }
 
-    public String getStatus() { return status; }
     public String getUserId() { return userId; }
     public Date getOrderDate() { return orderDate; }
     public long getTotalAmount() { return totalAmount; }
     public String getShippingAddress() { return shippingAddress; }
     public List<CartItem> getItems() { return items; }
+    public String getStatus() { return status; }
     public long getSubtotal() { return subtotal; }
     public long getDiscountAmount() { return discountAmount; }
     public String getVoucherCode() { return voucherCode; }
     public boolean isReviewed() { return reviewed; }
+    public String getFailureReason() { return failureReason; }
 }

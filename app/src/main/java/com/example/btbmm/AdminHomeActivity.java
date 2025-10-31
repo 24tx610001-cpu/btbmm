@@ -1,6 +1,7 @@
 package com.example.btbmm;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
@@ -16,14 +17,17 @@ public class AdminHomeActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_admin_home);
 
+        Toolbar toolbar = findViewById(R.id.toolbar_admin);
+        setSupportActionBar(toolbar);
+
         mAuth = FirebaseAuth.getInstance();
 
-        Button buttonManageProducts = findViewById(R.id.buttonManageProducts);
+        Button buttonManageCategories = findViewById(R.id.buttonManageCategories);
         Button buttonManageOrders = findViewById(R.id.buttonManageOrders);
         Button buttonManageVouchers = findViewById(R.id.buttonManageVouchers);
 
-        buttonManageProducts.setOnClickListener(v ->
-                startActivity(new Intent(AdminHomeActivity.this, AdminManageProductsActivity.class)));
+        buttonManageCategories.setOnClickListener(v ->
+                startActivity(new Intent(AdminHomeActivity.this, AdminManageCategoriesActivity.class)));
 
         buttonManageOrders.setOnClickListener(v ->
                 startActivity(new Intent(AdminHomeActivity.this, AdminManageOrdersActivity.class)));
@@ -38,7 +42,7 @@ public class AdminHomeActivity extends AppCompatActivity {
             if (itemId == R.id.admin_nav_home) {
                 return true;
             } else if (itemId == R.id.admin_nav_products) {
-                startActivity(new Intent(getApplicationContext(), AdminManageProductsActivity.class));
+                startActivity(new Intent(getApplicationContext(), AdminManageCategoriesActivity.class));
                 return true;
             } else if (itemId == R.id.admin_nav_orders) {
                 startActivity(new Intent(getApplicationContext(), AdminManageOrdersActivity.class));

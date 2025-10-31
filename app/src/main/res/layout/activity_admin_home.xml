@@ -23,11 +23,10 @@
         android:padding="16dp">
 
         <Button
-            android:id="@+id/buttonManageProducts"
+            android:id="@+id/buttonManageCategories"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Quản lý Sản phẩm"/>
-
+            android:text="Quản lý Nhóm Sản phẩm"/>
         <Button
             android:id="@+id/buttonManageOrders"
             android:layout_width="match_parent"

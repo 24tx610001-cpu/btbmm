@@ -9,7 +9,6 @@ import android.widget.DatePicker;
 import android.widget.Toast;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.firestore.FirebaseFirestore;
-import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
@@ -28,12 +27,16 @@ public class AdminAddVoucherActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_admin_add_voucher);
 
+        // --- SỬA LẠI ID TOOLBAR Ở ĐÂY ---
         Toolbar toolbar = findViewById(R.id.toolbar_add_voucher);
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setDisplayShowHomeEnabled(true);
             toolbar.getNavigationIcon().setTint(getResources().getColor(android.R.color.white));
         }
+        // --- KẾT THÚC SỬA ---
+
 
         db = FirebaseFirestore.getInstance();
         expiryCalendar = Calendar.getInstance();
@@ -68,6 +71,12 @@ public class AdminAddVoucherActivity extends AppCompatActivity {
         }
 
         buttonSave.setOnClickListener(v -> saveVoucher());
+    }
+
+    @Override
+    public boolean onSupportNavigateUp() {
+        onBackPressed();
+        return true;
     }
 
     private void loadVoucherData() {
@@ -118,11 +127,5 @@ public class AdminAddVoucherActivity extends AppCompatActivity {
                     finish();
                 })
                 .addOnFailureListener(e -> Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show());
-    }
-
-    @Override
-    public boolean onSupportNavigateUp() {
-        onBackPressed();
-        return true;
     }
 }

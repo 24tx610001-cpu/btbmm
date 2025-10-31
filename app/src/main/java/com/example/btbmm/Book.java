@@ -15,6 +15,7 @@ public class Book {
     private String description;
     private String publisher;
     private String authorBio;
+    private String categoryId; // <-- Đảm bảo bạn có trường này
     private double rating;
     private long price;
     private long salePrice;
@@ -24,6 +25,7 @@ public class Book {
 
     public Book() {}
 
+    // Getters and Setters
     public String getBookId() { return bookId; }
     public void setBookId(String bookId) { this.bookId = bookId; }
 
@@ -35,6 +37,7 @@ public class Book {
     public String getDescription() { return description; }
     public String getPublisher() { return publisher; }
     public String getAuthorBio() { return authorBio; }
+    public String getCategoryId() { return categoryId; } // <-- Đảm bảo bạn có hàm này
     public double getRating() { return rating; }
     public long getPrice() { return price; }
     public long getSalePrice() { return salePrice; }

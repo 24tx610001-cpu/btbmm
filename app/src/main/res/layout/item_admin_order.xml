@@ -41,4 +41,13 @@
         android:text="Trạng thái: Đang chuẩn bị"
         android:textStyle="italic"/>
 
+    <TextView
+        android:id="@+id/adminTextViewFailureReason"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="Lý do: ..."
+        android:textColor="@android:color/holo_red_dark"
+        android:visibility="gone"/>
+
 </LinearLayout>

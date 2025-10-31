@@ -38,27 +38,43 @@ public class AdminOrderAdapter extends RecyclerView.Adapter<AdminOrderAdapter.Or
         SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault());
         if (order.getOrderDate() != null) {
             holder.adminTextViewOrderDate.setText("Ngày đặt: " + dateFormat.format(order.getOrderDate()));
+        } else {
+            holder.adminTextViewOrderDate.setText("Ngày đặt: Không có");
         }
+
 
         NumberFormat formatter = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
         holder.adminTextViewOrderTotal.setText("Tổng tiền: " + formatter.format(order.getTotalAmount()));
         holder.adminTextViewShippingAddress.setText("Địa chỉ: " + order.getShippingAddress());
 
+        // Reset visibility before checking status
+        holder.adminTextViewFailureReason.setVisibility(View.GONE);
+
         if (order.getStatus() != null && !order.getStatus().isEmpty()) {
             holder.adminTextViewOrderStatus.setText("Trạng thái: " + order.getStatus());
             switch (order.getStatus()) {
-                case "Giao hàng thành công":
+                case "Đã giao":
                     holder.adminTextViewOrderStatus.setTextColor(Color.parseColor("#4CAF50")); // Green
                     break;
-                case "Giao hàng thất bại":
+                case "Đã huỷ":
+                case "Giao thất bại":
                     holder.adminTextViewOrderStatus.setTextColor(Color.RED);
+                    // --- KIỂM TRA VÀ HIỂN THỊ LÝ DO ---
+                    if (order.getFailureReason() != null && !order.getFailureReason().isEmpty()) {
+                        holder.adminTextViewFailureReason.setText("Lý do: " + order.getFailureReason());
+                        holder.adminTextViewFailureReason.setVisibility(View.VISIBLE);
+                    }
+                    // --- KẾT THÚC KIỂM TRA ---
                     break;
-                default:
+                case "Đang giao hàng":
                     holder.adminTextViewOrderStatus.setTextColor(Color.BLUE);
+                    break;
+                default: // Chờ xác nhận, Đang chuẩn bị
+                    holder.adminTextViewOrderStatus.setTextColor(Color.parseColor("#FF9800")); // Orange
                     break;
             }
         } else {
-            holder.adminTextViewOrderStatus.setText("Trạng thái: Chưa xử lý");
+            holder.adminTextViewOrderStatus.setText("Trạng thái: Chưa có");
             holder.adminTextViewOrderStatus.setTextColor(Color.GRAY);
         }
 
@@ -75,7 +91,7 @@ public class AdminOrderAdapter extends RecyclerView.Adapter<AdminOrderAdapter.Or
     }
 
     public static class OrderViewHolder extends RecyclerView.ViewHolder {
-        TextView adminTextViewOrderId, adminTextViewOrderDate, adminTextViewOrderTotal, adminTextViewShippingAddress, adminTextViewOrderStatus;
+        TextView adminTextViewOrderId, adminTextViewOrderDate, adminTextViewOrderTotal, adminTextViewShippingAddress, adminTextViewOrderStatus, adminTextViewFailureReason;
         public OrderViewHolder(@NonNull View itemView) {
             super(itemView);
             adminTextViewOrderId = itemView.findViewById(R.id.adminTextViewOrderId);
@@ -83,6 +99,7 @@ public class AdminOrderAdapter extends RecyclerView.Adapter<AdminOrderAdapter.Or
             adminTextViewOrderTotal = itemView.findViewById(R.id.adminTextViewOrderTotal);
             adminTextViewShippingAddress = itemView.findViewById(R.id.adminTextViewShippingAddress);
             adminTextViewOrderStatus = itemView.findViewById(R.id.adminTextViewOrderStatus);
+            adminTextViewFailureReason = itemView.findViewById(R.id.adminTextViewFailureReason);
         }
     }
 }

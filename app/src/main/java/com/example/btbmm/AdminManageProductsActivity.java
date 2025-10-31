@@ -2,6 +2,7 @@ package com.example.btbmm;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import android.content.Intent;
@@ -28,21 +29,34 @@ public class AdminManageProductsActivity extends AppCompatActivity implements Ad
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_admin_manage_products);
 
+        // --- Toolbar Setup ---
+        Toolbar toolbar = findViewById(R.id.toolbar_manage_products);
+        setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setDisplayShowHomeEnabled(true);
+            toolbar.getNavigationIcon().setTint(getResources().getColor(android.R.color.white));
+        }
+        // --- End Toolbar Setup ---
+
         db = FirebaseFirestore.getInstance();
         mAuth = FirebaseAuth.getInstance();
 
+        // --- Ánh xạ ID từ layout XML ---
         recyclerView = findViewById(R.id.recyclerViewAdminProducts);
+        FloatingActionButton fab = findViewById(R.id.fab_add_product);
+        BottomNavigationView bottomNavigationView = findViewById(R.id.admin_bottom_navigation);
+        // --- Kết thúc Ánh xạ ---
+
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         bookList = new ArrayList<>();
         adapter = new AdminProductAdapter(this, bookList, this);
         recyclerView.setAdapter(adapter);
 
-        FloatingActionButton fab = findViewById(R.id.fab_add_product);
         fab.setOnClickListener(view -> {
             startActivity(new Intent(this, AdminAddEditProductActivity.class));
         });
 
-        BottomNavigationView bottomNavigationView = findViewById(R.id.admin_bottom_navigation);
         bottomNavigationView.setSelectedItemId(R.id.admin_nav_products);
         bottomNavigationView.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
@@ -50,7 +64,7 @@ public class AdminManageProductsActivity extends AppCompatActivity implements Ad
                 startActivity(new Intent(getApplicationContext(), AdminHomeActivity.class));
                 return true;
             } else if (itemId == R.id.admin_nav_products) {
-                return true;
+                return true; // Đang ở trang này
             } else if (itemId == R.id.admin_nav_orders) {
                 startActivity(new Intent(getApplicationContext(), AdminManageOrdersActivity.class));
                 return true;
@@ -63,6 +77,12 @@ public class AdminManageProductsActivity extends AppCompatActivity implements Ad
             }
             return false;
         });
+    }
+
+    @Override
+    public boolean onSupportNavigateUp() {
+        onBackPressed();
+        return true;
     }
 
     @Override
